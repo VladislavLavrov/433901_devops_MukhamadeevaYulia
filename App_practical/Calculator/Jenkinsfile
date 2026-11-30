@@ -1,0 +1,79 @@
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        skipDefaultCheckout()
+    }
+
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build Docker image') {
+            steps {
+                dir('App_practical/Calculator') {
+                    sh 'docker compose config --quiet'
+                    sh 'docker compose build --pull web'
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                dir('App_practical/Calculator') {
+                    sh 'docker compose up -d --no-build web'
+                    sh 'docker compose ps'
+                }
+            }
+        }
+
+        stage('Verify calculator') {
+            steps {
+                dir('App_practical/Calculator') {
+                    sh '''#!/bin/sh
+set -eu
+url=http://127.0.0.1:5211
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+curl -fsS --retry 15 --retry-connrefused --retry-delay 2 --max-time 5 \\
+    -c "$tmp/cookies" "$url/" -o "$tmp/form"
+token=$(sed -n 's/.*name="__RequestVerificationToken"[^>]*value="\\([^"]*\\)".*/\\1/p' "$tmp/form" | head -n 1)
+test -n "$token"
+
+operation=Add
+expected=9
+if grep -q 'value="Remainder"' "$tmp/form"; then
+    operation=Remainder
+    expected=1
+fi
+
+curl -fsS --max-time 10 -b "$tmp/cookies" \\
+    --data-urlencode "__RequestVerificationToken=$token" \\
+    --data-urlencode 'num1=7' --data-urlencode 'num2=2' \\
+    --data-urlencode "operation=$operation" \\
+    "$url/Calculator/Calculate" -o "$tmp/result"
+grep -q ": $expected</h3>" "$tmp/result"
+echo "Verified: $operation(7, 2) = $expected"
+'''
+                }
+            }
+        }
+    }
+
+    post {
+        failure {
+            dir('App_practical/Calculator') {
+                sh 'docker compose logs --tail=50 web || true'
+            }
+        }
+    }
+}

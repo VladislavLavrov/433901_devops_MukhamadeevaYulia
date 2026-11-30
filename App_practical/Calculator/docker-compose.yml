@@ -1,0 +1,10 @@
+name: calculator-jenkins-11
+services:
+  web:
+    image: calculator-jenkins-11:latest
+    container_name: web-app-calculator-jenkins-11
+    build:
+      context: Calculator
+    ports:
+      - "5211:5011"
+    restart: unless-stopped
