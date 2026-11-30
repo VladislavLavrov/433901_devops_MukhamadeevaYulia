@@ -1,0 +1,115 @@
+{
+  "uid": "calculator-monitoring",
+  "title": "Мониторинг калькулятора ASP.NET Core",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Среднее время выполнения",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "calculator-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "calculator-prometheus"
+          },
+          "expr": "sum(rate(http_server_request_duration_seconds_sum{job=\"calculator\",http_route!=\"\",http_route!=\"/metrics\",http_route!=\"/healthz\"}[1m])) / (sum(rate(http_server_request_duration_seconds_count{job=\"calculator\",http_route!=\"\",http_route!=\"/metrics\",http_route!=\"/healthz\"}[1m])) > 0)",
+          "legendFormat": "Среднее",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Количество запросов",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "calculator-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "calculator-prometheus"
+          },
+          "expr": "sum by (http_route) (increase(http_server_request_duration_seconds_count{job=\"calculator\",http_route!=\"\",http_route!=\"/metrics\",http_route!=\"/healthz\"}[1m]))",
+          "legendFormat": "{{http_route}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Ошибки",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "calculator-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "calculator-prometheus"
+          },
+          "expr": "sum(increase(http_server_request_duration_seconds_count{job=\"calculator\",http_response_status_code=\"500\"}[1m])) or (0 * (up{job=\"calculator\"} == 1))",
+          "legendFormat": "HTTP 500",
+          "range": true
+        }
+      ]
+    }
+  ]
+}
