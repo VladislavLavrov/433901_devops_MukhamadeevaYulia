@@ -21,6 +21,7 @@
         <option value="Subtract">-</option>
         <option value="Multiply">*</option>
         <option value="Divide">/</option>
+        <option value="Remainder" selected="@(ViewBag.Operation is global::Calculator.Controllers.Operation.Remainder ? "selected" : null)">Остаток от деления (%)</option>
     </select>
 
     <input type="text"
@@ -31,6 +32,11 @@
 
     <input type="submit" value="Посчитать" />
 </form>
+
+@if (ViewBag.Error != null)
+{
+    <p role="alert">@ViewBag.Error</p>
+}
 
 @if (ViewBag.Result != null)
 {

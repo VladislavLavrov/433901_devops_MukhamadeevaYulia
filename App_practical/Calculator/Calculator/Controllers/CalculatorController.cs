@@ -7,7 +7,8 @@ namespace Calculator.Controllers
         Add,
         Subtract,
         Multiply,
-        Divide
+        Divide,
+        Remainder
     }
 
     public class CalculatorController : Controller
@@ -25,6 +26,10 @@ namespace Calculator.Controllers
             double num2,
             Operation operation)
         {
+            ViewBag.Num1 = num1;
+            ViewBag.Num2 = num2;
+            ViewBag.Operation = operation;
+
             double result = 0;
 
             switch (operation)
@@ -44,10 +49,18 @@ namespace Calculator.Controllers
                 case Operation.Divide:
                     result = num1 / num2;
                     break;
+
+                case Operation.Remainder:
+                    if (num2 == 0)
+                    {
+                        ViewBag.Error = "Нельзя найти остаток от деления на ноль.";
+                        return View("Index");
+                    }
+
+                    result = num1 % num2;
+                    break;
             }
 
-            ViewBag.Num1 = num1;
-            ViewBag.Num2 = num2;
             ViewBag.Result = result;
             return View("Index");
         }
