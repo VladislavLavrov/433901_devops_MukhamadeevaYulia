@@ -13,10 +13,10 @@
         <div class="col-sm-2">
             <label for="operation" class="form-label">Операция</label>
             <select id="operation" name="operation" class="form-select" required>
-                <option value="Add">Сложение (+)</option>
-                <option value="Subtract">Вычитание (−)</option>
-                <option value="Multiply">Умножение (×)</option>
-                <option value="Divide">Деление (÷)</option>
+                <option value="Add" selected="@(ViewBag.Operation == "Add")">Сложение (+)</option>
+                <option value="Subtract" selected="@(ViewBag.Operation == "Subtract")">Вычитание (−)</option>
+                <option value="Multiply" selected="@(ViewBag.Operation == "Multiply")">Умножение (×)</option>
+                <option value="Divide" selected="@(ViewBag.Operation == "Divide")">Деление (÷)</option>
             </select>
         </div>
         <div class="col-sm-4">
@@ -31,6 +31,12 @@
     @if (ViewBag.Error != null)
     {
         <div class="alert alert-danger mt-4">@ViewBag.Error</div>
+    }
+    @if (ViewBag.PendingRequest != null)
+    {
+        <div class="alert alert-info mt-4">
+            Запрос отправлен в Kafka. <a asp-action="Index" asp-route-requestId="@ViewBag.PendingRequest">Проверить результат</a>
+        </div>
     }
     @if (ViewBag.Result != null)
     {

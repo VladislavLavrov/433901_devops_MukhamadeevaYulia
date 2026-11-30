@@ -11,5 +11,10 @@ namespace Calculator.Data
         }
 
         public DbSet<DataInputVariant> DataInputVariants { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<DataInputVariant>().HasIndex(value => value.RequestId).IsUnique();
+        }
     }
 }

@@ -38,10 +38,15 @@ namespace Calculator.Migrations
                     b.Property<string>("Result")
                         .HasColumnType("varchar(128)");
 
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("Type_operation")
                         .HasColumnType("varchar(128)");
 
                     b.HasKey("ID_DataInputVariant");
+
+                    b.HasIndex("RequestId").IsUnique();
 
                     b.ToTable("DataInputVariants");
                 });

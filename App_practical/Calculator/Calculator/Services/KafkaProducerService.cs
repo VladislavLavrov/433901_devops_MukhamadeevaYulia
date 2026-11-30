@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Calculator.Data;
 using Confluent.Kafka;
 using Microsoft.Extensions.Options;
 
@@ -20,14 +19,14 @@ public sealed class KafkaProducerService : IDisposable
         }).Build();
     }
 
-    public async Task ProduceAsync(DataInputVariant calculation, CancellationToken cancellationToken = default)
+    public async Task ProduceAsync(CalculationRequest calculation, CancellationToken cancellationToken = default)
     {
         var payload = JsonSerializer.Serialize(calculation);
         await _producer.ProduceAsync(
             _settings.Topic,
             new Message<string, string>
             {
-                Key = calculation.ID_DataInputVariant.ToString(),
+                Key = calculation.RequestId.ToString(),
                 Value = payload
             },
             cancellationToken);
