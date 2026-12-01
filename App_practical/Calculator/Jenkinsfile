@@ -40,7 +40,7 @@ pipeline {
                 dir('App_practical/Calculator') {
                     sh '''#!/bin/sh
 set -eu
-url=http://127.0.0.1:5211
+url=http://93.88.178.186:5211
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
