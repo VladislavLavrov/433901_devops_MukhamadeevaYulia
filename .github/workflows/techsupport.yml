@@ -1,0 +1,66 @@
+name: TechSupport CI/CD
+on:
+  push:
+    paths:
+      - 'App_home/TechSupport/**'
+      - '.github/workflows/techsupport.yml'
+  pull_request:
+    paths:
+      - 'App_home/TechSupport/**'
+      - '.github/workflows/techsupport.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: App_home/TechSupport
+    env:
+      DB_PASSWORD: ${{ secrets.TECHSUPPORT_DB_PASSWORD || 'CiOnly_TechSupport2026!' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker compose build
+      - name: Deploy isolated test environment
+        run: docker compose up -d --wait --wait-timeout 240
+      - name: Integration test (create, read and update ticket)
+        run: bash smoke-test.sh
+      - name: Export verified image
+        run: |
+          docker tag $(docker compose images app -q) techsupport:verified
+          docker save techsupport:verified -o techsupport-image.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: techsupport-container
+          path: App_home/TechSupport/techsupport-image.tar
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail=80
+      - name: Cleanup test environment
+        if: always()
+        run: docker compose down -v
+  publish:
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    needs: integration
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: techsupport-container
+      - name: Publish verified artifact to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load -i techsupport-image.tar
+          IMAGE_ID=techsupport:verified
+          TARGET="ghcr.io/${GITHUB_REPOSITORY,,}/techsupport"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "$IMAGE_ID" "$TARGET:${GITHUB_SHA}"
+          docker tag "$IMAGE_ID" "$TARGET:latest"
+          docker push "$TARGET:${GITHUB_SHA}"
+          docker push "$TARGET:latest"
