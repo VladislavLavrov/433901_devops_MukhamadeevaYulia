@@ -1,4 +1,4 @@
-name: TechSupport CI/CD
+﻿name: TechSupport CI/CD
 on:
   push:
     paths:
@@ -9,10 +9,13 @@ on:
       - 'App_home/TechSupport/**'
       - '.github/workflows/techsupport.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   integration:
+    name: CI - Build and test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,7 +28,7 @@ jobs:
         run: docker compose build
       - name: Deploy isolated test environment
         run: docker compose up -d --wait --wait-timeout 240
-      - name: Integration test (create, read and update ticket)
+      - name: Integration test
         run: bash smoke-test.sh
       - name: Export verified image
         run: |
@@ -38,29 +41,41 @@ jobs:
       - name: Logs
         if: always()
         run: docker compose logs --tail=80
-      - name: Cleanup test environment
+      - name: Cleanup
         if: always()
         run: docker compose down -v
-  publish:
-    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+
+  deploy:
+    name: CD - Deploy verified image
     needs: integration
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    defaults:
+      run:
+        working-directory: App_home/TechSupport
+    env:
+      DB_PASSWORD: ${{ secrets.TECHSUPPORT_DB_PASSWORD || 'CiOnly_TechSupport2026!' }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: techsupport-container
-      - name: Publish verified artifact to GHCR
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          path: App_home/TechSupport
+      - name: Load verified Docker image
+        run: docker load -i techsupport-image.tar
+      - name: Configure deployment
         run: |
-          docker load -i techsupport-image.tar
-          IMAGE_ID=techsupport:verified
-          TARGET="ghcr.io/${GITHUB_REPOSITORY,,}/techsupport"
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker tag "$IMAGE_ID" "$TARGET:${GITHUB_SHA}"
-          docker tag "$IMAGE_ID" "$TARGET:latest"
-          docker push "$TARGET:${GITHUB_SHA}"
-          docker push "$TARGET:latest"
+          cat > compose.ci.yml <<'EOF'
+          services:
+            app:
+              image: techsupport:verified
+          EOF
+      - name: Deploy application and database
+        run: docker compose -f compose.yaml -f compose.ci.yml up -d --no-build --wait --wait-timeout 240
+      - name: Verify deployment
+        run: bash smoke-test.sh
+      - name: Deployment status
+        run: docker compose ps
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v
