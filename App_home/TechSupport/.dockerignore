@@ -1,0 +1,7 @@
+bin/
+obj/
+.git/
+.env
+*.bak
+techsupport-image.tar
+*.log
